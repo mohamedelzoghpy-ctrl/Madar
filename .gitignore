@@ -1,0 +1,21 @@
+# Local database and runtime data
+data/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Operating system / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
