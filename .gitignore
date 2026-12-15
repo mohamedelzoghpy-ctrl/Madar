@@ -1,5 +1,7 @@
 # Local database and runtime data
 data/
+dist/
+node_modules/
 *.sqlite
 *.sqlite-*
 *.db

@@ -2,11 +2,64 @@
   "name": "madar-auto-parts",
   "version": "1.0.0",
   "private": true,
+  "main": "main.js",
+  "author": "Madar",
   "description": "Arabic RTL inventory and sales management for tires and spare parts",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "check": "node --check server.js && node --check app.js"
+    "check": "node --check server.js && node --check app.js && node --check main.js",
+    "dist": "electron-builder --win nsis portable"
   },
-  "engines": { "node": ">=22.5" }
+  "engines": {
+    "node": ">=22.5"
+  },
+  "build": {
+    "appId": "com.madar.erp",
+    "productName": "Madar ERP",
+    "copyright": "Madar",
+    "asar": true,
+    "icon": "build/icon.ico",
+    "files": [
+      "main.js",
+      "server.js",
+      "index.html",
+      "app.js",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "مدار"
+    },
+    "portable": {
+      "artifactName": "Madar-ERP-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  }
 }
