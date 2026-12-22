@@ -45,21 +45,26 @@ function createWindow(port) {
   });
 }
 
-app.whenReady().then(async () => {
-  if (!localServer.listening) await new Promise((resolve, reject) => {
-    localServer.once('listening', resolve);
-    localServer.once('error', reject);
+app
+  .whenReady()
+  .then(async () => {
+    if (!localServer.listening)
+      await new Promise((resolve, reject) => {
+        localServer.once('listening', resolve);
+        localServer.once('error', reject);
+      });
+    const address = localServer.address();
+    if (!address || typeof address === 'string')
+      throw new Error('Unable to determine local server port');
+    createWindow(address.port);
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow(address.port);
+    });
+  })
+  .catch((error) => {
+    console.error('Unable to start Madar:', error);
+    app.quit();
   });
-  const address = localServer.address();
-  if (!address || typeof address === 'string') throw new Error('Unable to determine local server port');
-  createWindow(address.port);
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow(address.port);
-  });
-}).catch(error => {
-  console.error('Unable to start Madar:', error);
-  app.quit();
-});
 
 app.on('before-quit', () => {
   if (localServer.listening) localServer.close();

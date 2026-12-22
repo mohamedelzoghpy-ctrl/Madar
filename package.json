@@ -8,10 +8,13 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "check": "node --check server.js && node --check app.js && node --check main.js",
+    "check": "node --check server.js && node --check app.js && node --check main.js && node --check csv.js && npm run lint",
     "test": "node --test",
     "dist": "electron-builder --win nsis portable",
-    "dist:mac": "electron-builder --mac dmg zip"
+    "dist:mac": "electron-builder --mac dmg zip",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint ."
   },
   "engines": {
     "node": ">=22.5"
@@ -31,7 +34,8 @@
       "package.json",
       "build/icon.ico",
       "build/icon.icns",
-      "build/icon.png"
+      "build/icon.png",
+      "js/**/*.js"
     ],
     "directories": {
       "output": "dist"
@@ -39,7 +43,10 @@
     "mac": {
       "category": "public.app-category.business",
       "icon": "build/icon.icns",
-      "target": ["dmg", "zip"]
+      "target": [
+        "dmg",
+        "zip"
+      ]
     },
     "win": {
       "target": [
@@ -70,8 +77,12 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   },
   "overrides": {
     "tar": "^8.1.9"
