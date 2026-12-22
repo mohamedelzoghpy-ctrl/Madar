@@ -321,6 +321,19 @@ function onCashCategoryChange(sel) {
 
 function openCashEntry(kind) {
   if (!requireAction('cash', 'create')) return;
+  if (kind !== 'income' && kind !== 'expense') {
+    modal(
+      'حركة خزينة',
+      'اختر نوع الحركة التي تريد تسجيلها.',
+      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="ghost" onclick="closeModal();openCashEntry('income')">＋　تسجيل إيراد</button><button type="button" class="ghost" onclick="closeModal();openCashEntry('expense')">－　تسجيل مصروف</button></div>`,
+      'إغلاق',
+    );
+    document.getElementById('modalForm').onsubmit = (e) => {
+      e.preventDefault();
+      closeModal();
+    };
+    return;
+  }
   const income = kind === 'income',
     list = cashTypeList(kind),
     label = income ? 'الإيراد' : 'المصروف',

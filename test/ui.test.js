@@ -112,6 +112,21 @@ async function submit(selector) {
   );
 }
 
+async function clickButtonByText(text, selector = 'button') {
+  const clicked = await evaluate(
+    `(()=>{const label=${JSON.stringify(text)};const el=[...document.querySelectorAll(${JSON.stringify(selector)})].find((b)=>b.textContent.includes(label)&&!b.disabled);if(!el)throw Error('missing button containing: '+label);el.click();return true})()`,
+  );
+  assert.equal(clicked, true);
+}
+
+async function savedState() {
+  const response = await fetch(`${appUrl}/api/state`, {
+    headers: { cookie: await sessionCookie() },
+  });
+  const payload = await response.json().catch(() => null);
+  return payload?.state;
+}
+
 before(async () => {
   tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'madar-ui-'));
   devToolsPort = await availablePort();
@@ -368,6 +383,242 @@ test('desktop UI logs in, searches, validates and saves products and sales, then
   }, 'Restored backup state was not persisted to the isolated test database');
 });
 
+test('desktop UI records quick cash movements and handles sales and purchase returns', async () => {
+  await evaluate('closePrintPreview();window.print=()=>{};window.confirm=()=>true');
+
+  await evaluate('openQuick()');
+  await waitFor(
+    async () => (await pageState()).modal && (await pageState()).text.includes('اختر العملية'),
+    'Quick actions dialog did not open',
+  );
+  await clickButtonByText('إغلاق', '#modalForm button');
+  await waitFor(
+    async () => !(await pageState()).modal,
+    'Quick actions dialog did not close from its primary button',
+  );
+  await evaluate('openQuick()');
+  await waitFor(async () => (await pageState()).modal, 'Quick actions dialog did not reopen');
+  await clickButtonByText('حركة خزينة', '#modalForm button');
+  await waitFor(
+    async () => (await pageState()).modal && (await pageState()).text.includes('اختر نوع الحركة'),
+    'Cash movement chooser did not open',
+  );
+  await clickButtonByText('تسجيل إيراد', '#modalForm button');
+  await waitFor(
+    async () =>
+      (await pageState()).modal && (await pageState()).text.includes('اختر تعريف الإيراد'),
+    'Income dialog did not open',
+  );
+  await fill('#modalForm [name="amount"]', '150');
+  await submit('#modalForm');
+  await waitFor(
+    async () => !(await pageState()).modal && (await pageState()).text.includes('تم تسجيل الإيراد'),
+    'Income movement was not saved',
+  );
+
+  await evaluate('openQuick()');
+  await waitFor(async () => (await pageState()).modal, 'Quick actions dialog did not reopen');
+  await clickButtonByText('حركة خزينة', '#modalForm button');
+  await waitFor(
+    async () => (await pageState()).text.includes('اختر نوع الحركة'),
+    'Cash movement chooser did not reopen',
+  );
+  await clickButtonByText('تسجيل مصروف', '#modalForm button');
+  await waitFor(
+    async () => (await pageState()).text.includes('اختر تعريف المصروف'),
+    'Expense dialog did not open',
+  );
+  await fill('#modalForm [name="amount"]', '50');
+  await submit('#modalForm');
+  await waitFor(
+    async () => !(await pageState()).modal && (await pageState()).text.includes('تم تسجيل المصروف'),
+    'Expense movement was not saved',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.cash?.some(
+        (entry) =>
+          entry.type === 'داخل' &&
+          entry.category === 'مبيعات نقدية' &&
+          entry.amount === 150 &&
+          entry.method === 'نقدي',
+      ) &&
+      state.cash.some(
+        (entry) =>
+          entry.type === 'خارج' &&
+          entry.category === 'مشتريات وقطع غيار' &&
+          entry.amount === 50 &&
+          entry.method === 'نقدي',
+      )
+    );
+  }, 'Quick cash and expense movements were not persisted');
+  await click('.nav button[onclick="setPage(\'cash\')"]');
+  await waitFor(
+    async () =>
+      (await pageState()).text.includes('حركة الخزينة') &&
+      (await pageState()).text.includes('مبيعات نقدية') &&
+      (await pageState()).text.includes('مشتريات وقطع غيار'),
+    'Cash page does not show the new movements',
+  );
+
+  await click('.nav button[onclick="setPage(\'sales\')"]');
+  await waitFor(
+    async () => (await pageState()).text.includes('نقطة البيع'),
+    'Sales page did not open for returns',
+  );
+  await click('button[onclick="openReturn()"]');
+  await waitFor(
+    async () =>
+      (await pageState()).modal && (await pageState()).text.includes('تسجيل مرتجع مبيعات'),
+    'Sales return dialog did not open',
+  );
+  await fill('#modalForm [name="qty"]', '2');
+  await submit('#modalForm');
+  assert.equal((await pageState()).modal, true, 'Over-return must keep the dialog open');
+  assert.match((await pageState()).text, /أكبر من المتاح للإرجاع/);
+  await fill('#modalForm [name="qty"]', '1');
+  await submit('#modalForm');
+  await waitFor(
+    async () =>
+      !(await pageState()).modal && (await pageState()).text.includes('تم تسجيل مرتجع البيع'),
+    'Sales return was not saved',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.returns?.length === 1 &&
+      state.products.find((product) => product.id === 1)?.qty === 18 &&
+      state.cash.some(
+        (entry) =>
+          entry.type === 'خارج' && entry.title.startsWith('مرتجع بيع #') && entry.amount === 4600,
+      )
+    );
+  }, 'Sales return was not reflected in persisted stock and cash');
+  assert.match(
+    await evaluate(`document.querySelector('#printPreview')?.innerText || ''`),
+    /إشعار مرتجع بيع/,
+  );
+  await evaluate('closePrintPreview()');
+  await waitFor(
+    async () =>
+      (await pageState()).text.includes('مرتجعات المبيعات') &&
+      (await pageState()).text.includes('عميل نقدي'),
+    'Sales page does not show the returns table',
+  );
+  await click('button[aria-label="حذف المرتجع"]');
+  await waitFor(
+    async () => (await pageState()).text.includes('تم حذف مرتجع البيع'),
+    'Sales return deletion did not finish',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.returns?.length === 0 &&
+      state.products.find((product) => product.id === 1)?.qty === 17 &&
+      !state.cash.some((entry) => entry.title.startsWith('مرتجع بيع #'))
+    );
+  }, 'Deleting the sales return did not restore persisted state');
+
+  await click('.nav button[onclick="setPage(\'purchases\')"]');
+  await waitFor(
+    async () => (await pageState()).text.includes('المشتريات والموردون'),
+    'Purchases page did not open',
+  );
+  await click('button[onclick="openPurchase()"]');
+  await waitFor(
+    async () => (await pageState()).modal && (await pageState()).text.includes('فاتورة شراء جديدة'),
+    'Purchase dialog did not open',
+  );
+  await evaluate(
+    `(()=>{const product=document.querySelector('#modalForm [name="product"]');product.value='1';product.dispatchEvent(new Event('change',{bubbles:true}));return true})()`,
+  );
+  await fill('#modalForm [name="qty"]', '2');
+  await fill('#modalForm [name="price"]', '3850');
+  await submit('#modalForm');
+  await waitFor(
+    async () =>
+      !(await pageState()).modal && (await pageState()).text.includes('تم تسجيل فاتورة الشراء'),
+    'Purchase was not saved',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.purchases?.length === 1 &&
+      state.products.find((product) => product.id === 1)?.qty === 19 &&
+      state.cash.some(
+        (entry) =>
+          entry.type === 'خارج' && entry.title.startsWith('فاتورة شراء #') && entry.amount === 7700,
+      )
+    );
+  }, 'Purchase was not reflected in persisted stock and cash');
+  await evaluate('closePrintPreview()');
+
+  await click('button[onclick="openPurchaseReturn()"]');
+  await waitFor(
+    async () =>
+      (await pageState()).modal && (await pageState()).text.includes('تسجيل مرتجع مشتريات'),
+    'Purchase return dialog did not open',
+  );
+  await fill('#modalForm [name="qty"]', '3');
+  await submit('#modalForm');
+  assert.equal((await pageState()).modal, true, 'Over-return must keep the dialog open');
+  assert.match((await pageState()).text, /أكبر من المتاح للإرجاع/);
+  await fill('#modalForm [name="qty"]', '1');
+  await submit('#modalForm');
+  await waitFor(
+    async () =>
+      !(await pageState()).modal && (await pageState()).text.includes('تم تسجيل مرتجع الشراء'),
+    'Purchase return was not saved',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.purchaseReturns?.length === 1 &&
+      state.products.find((product) => product.id === 1)?.qty === 18 &&
+      state.cash.some(
+        (entry) =>
+          entry.type === 'داخل' && entry.title.startsWith('مرتجع شراء #') && entry.amount === 3850,
+      )
+    );
+  }, 'Purchase return was not reflected in persisted stock and cash');
+  assert.match(
+    await evaluate(`document.querySelector('#printPreview')?.innerText || ''`),
+    /إشعار مرتجع مشتريات/,
+  );
+  await evaluate('closePrintPreview()');
+  await waitFor(
+    async () => (await pageState()).text.includes('مرتجعات المشتريات'),
+    'Purchases page does not show the returns table',
+  );
+  await click('button[aria-label="حذف المرتجع"]');
+  await waitFor(
+    async () => (await pageState()).text.includes('تم حذف مرتجع الشراء'),
+    'Purchase return deletion did not finish',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.purchaseReturns?.length === 0 &&
+      state.products.find((product) => product.id === 1)?.qty === 19 &&
+      !state.cash.some((entry) => entry.title.startsWith('مرتجع شراء #'))
+    );
+  }, 'Deleting the purchase return did not restore persisted state');
+  await click('button[aria-label="حذف فاتورة الشراء"]');
+  await waitFor(
+    async () => (await pageState()).text.includes('تم حذف فاتورة الشراء'),
+    'Purchase deletion did not finish',
+  );
+  await waitFor(async () => {
+    const state = await savedState();
+    return (
+      state?.purchases?.length === 0 &&
+      state.products.find((product) => product.id === 1)?.qty === 17 &&
+      !state.cash.some((entry) => entry.title.startsWith('فاتورة شراء #'))
+    );
+  }, 'Deleting the purchase did not restore persisted state');
+});
+
 test('restricted user cannot see administrative navigation or edit controls', async () => {
   const response = await fetch(`${appUrl}/api/users`, {
     method: 'POST',
@@ -422,6 +673,18 @@ test('restricted user cannot see administrative navigation or edit controls', as
       `document.querySelector('.row-actions button[aria-label="تعديل الصنف"]')?.disabled`,
     ),
     true,
+  );
+  await click('.nav button[onclick="setPage(\'sales\')"]');
+  await waitFor(
+    async () => (await pageState()).text.includes('نقطة البيع'),
+    'Restricted user cannot view sales',
+  );
+  assert.equal(
+    await evaluate(
+      `document.querySelector('button[onclick="openSale()"], button[onclick="openReturn()"]')===null`,
+    ),
+    true,
+    'Restricted user must not see sale or return creation controls',
   );
   assert.deepEqual(browserErrors, []);
 });

@@ -526,6 +526,23 @@ test('sales returns reconcile stock, customer balance and cash, and deletion rev
   );
   assert.equal(state.cash.find((item) => item.id === 99001).amount, refund);
 
+  const blockedSaleDelete = structuredClone(state);
+  blockedSaleDelete.sales = blockedSaleDelete.sales.filter((item) => item.id !== sale.id);
+  result = await request('/api/state', {
+    method: 'PUT',
+    body: JSON.stringify({ state: blockedSaleDelete }),
+  });
+  assert.equal(result.response.status, 400, 'Sale with a return must not be deleted');
+
+  const overReturn = structuredClone(state);
+  overReturn.returns.unshift({ ...overReturn.returns[0], id: returnId + 1 });
+  result = await request('/api/state', {
+    method: 'PUT',
+    body: JSON.stringify({ state: overReturn }),
+  });
+  assert.equal(result.response.status, 400, 'Cumulative return quantity must be rejected');
+  assert.match(result.data.error, /تتجاوز/);
+
   const removedProduct = state.products.find((item) => item.id === product.id);
   const removedCustomer = state.customers.find((item) => item.id === customer.id);
   removedProduct.qty -= qty;
@@ -545,6 +562,191 @@ test('sales returns reconcile stock, customer balance and cash, and deletion rev
   assert.equal(state.customers.find((item) => item.id === customer.id).balance, originalBalance);
   assert.equal(
     state.cash.some((item) => item.id === 99001),
+    false,
+  );
+});
+
+test('purchase returns reconcile stock, supplier balance and cash, and reversal clears them', async () => {
+  let state = (await request('/api/state')).data.state;
+  const product = state.products.find((item) => item.name === 'إطار بريدجستون 205/55 R16');
+  const supplier = state.suppliers[0];
+  assert.ok(product && supplier);
+  const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const warehouseId = String(state.warehouses[0].id);
+  const originalQty = product.qty;
+  const originalStock = Number(product.stock[warehouseId] || 0);
+  const originalBalance = Number(supplier.balance || 0);
+  const purchaseId = state.seq;
+  const purchaseQty = 2;
+  const purchaseTotal = round2(product.buy * purchaseQty);
+  const purchasePaid = round2(product.buy);
+  const purchaseCredit = round2(purchaseTotal - purchasePaid);
+  const purchaseCashId = 88101;
+  const date = new Date().toLocaleString('ar-EG');
+  state.seq += 1;
+  state.purchases.unshift({
+    id: purchaseId,
+    supplier: supplier.name,
+    product: product.name,
+    qty: purchaseQty,
+    total: purchaseTotal,
+    paid: purchasePaid,
+    price: product.buy,
+    type: 'آجل',
+    warehouseId: Number(warehouseId),
+    date,
+  });
+  product.qty = originalQty + purchaseQty;
+  product.stock[warehouseId] = originalStock + purchaseQty;
+  supplier.balance = round2(originalBalance + purchaseCredit);
+  state.cash.unshift({
+    id: purchaseCashId,
+    type: 'خارج',
+    title: `فاتورة شراء #${purchaseId} • ${supplier.name}`,
+    amount: purchasePaid,
+    method: 'نقدي',
+    date,
+  });
+
+  let result = await request('/api/state', { method: 'PUT', body: JSON.stringify({ state }) });
+  assert.equal(result.response.status, 200, JSON.stringify(result.data));
+  state = (await request('/api/state')).data.state;
+  assert.equal(
+    state.products.find((item) => item.id === product.id).qty,
+    originalQty + purchaseQty,
+  );
+  assert.equal(
+    state.suppliers.find((item) => item.id === supplier.id).balance,
+    round2(originalBalance + purchaseCredit),
+  );
+  assert.equal(state.cash.find((item) => item.id === purchaseCashId).amount, purchasePaid);
+
+  const returnQty = 1;
+  const returnTotal = round2((purchaseTotal * returnQty) / purchaseQty);
+  const returnRefund = round2((purchasePaid * returnQty) / purchaseQty);
+  const returnCredit = round2(returnTotal - returnRefund);
+  const returnId =
+    (state.purchaseReturns || []).reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
+  const returnCashId = 88102;
+  state.purchaseReturns = [
+    {
+      id: returnId,
+      purchaseId,
+      supplier: supplier.name,
+      product: product.name,
+      qty: returnQty,
+      total: returnTotal,
+      refund: returnRefund,
+      type: 'مرتجع',
+      warehouseId: Number(warehouseId),
+      date,
+      ts: Date.now(),
+    },
+    ...(state.purchaseReturns || []),
+  ];
+  const productAfterPurchase = state.products.find((item) => item.id === product.id);
+  productAfterPurchase.qty = originalQty + purchaseQty - returnQty;
+  productAfterPurchase.stock[warehouseId] = originalStock + purchaseQty - returnQty;
+  const supplierAfterPurchase = state.suppliers.find((item) => item.id === supplier.id);
+  supplierAfterPurchase.balance = round2(originalBalance + purchaseCredit - returnCredit);
+  state.cash.unshift({
+    id: returnCashId,
+    type: 'داخل',
+    title: `مرتجع شراء #${returnId} • ${supplier.name}`,
+    amount: returnRefund,
+    method: 'نقدي',
+    date,
+    ts: Date.now(),
+  });
+
+  result = await request('/api/state', { method: 'PUT', body: JSON.stringify({ state }) });
+  assert.equal(result.response.status, 200, JSON.stringify(result.data));
+  state = (await request('/api/state')).data.state;
+  assert.equal(state.purchaseReturns.length, 1);
+  assert.equal(
+    state.products.find((item) => item.id === product.id).qty,
+    originalQty + purchaseQty - returnQty,
+  );
+  assert.equal(
+    state.products.find((item) => item.id === product.id).stock[warehouseId],
+    originalStock + purchaseQty - returnQty,
+  );
+  assert.equal(
+    state.suppliers.find((item) => item.id === supplier.id).balance,
+    round2(originalBalance + purchaseCredit - returnCredit),
+  );
+  assert.equal(state.cash.find((item) => item.id === returnCashId).amount, returnRefund);
+
+  const blockedDelete = structuredClone(state);
+  blockedDelete.purchases = blockedDelete.purchases.filter((item) => item.id !== purchaseId);
+  result = await request('/api/state', {
+    method: 'PUT',
+    body: JSON.stringify({ state: blockedDelete }),
+  });
+  assert.equal(result.response.status, 400, 'Purchase with a return must not be deleted');
+
+  const overReturn = structuredClone(state);
+  overReturn.purchaseReturns.unshift({
+    ...overReturn.purchaseReturns[0],
+    id: returnId + 1,
+    qty: purchaseQty,
+    total: purchaseTotal,
+    refund: purchasePaid,
+  });
+  result = await request('/api/state', {
+    method: 'PUT',
+    body: JSON.stringify({ state: overReturn }),
+  });
+  assert.equal(result.response.status, 400, 'Cumulative return quantity must be rejected');
+  assert.match(result.data.error, /تتجاوز/);
+
+  state.purchaseReturns = [];
+  const productAfterReturn = state.products.find((item) => item.id === product.id);
+  productAfterReturn.qty = originalQty + purchaseQty;
+  productAfterReturn.stock[warehouseId] = originalStock + purchaseQty;
+  const supplierAfterReturn = state.suppliers.find((item) => item.id === supplier.id);
+  supplierAfterReturn.balance = round2(originalBalance + purchaseCredit);
+  state.cash = state.cash.filter((item) => item.id !== returnCashId);
+  result = await request('/api/state', { method: 'PUT', body: JSON.stringify({ state }) });
+  assert.equal(result.response.status, 200, JSON.stringify(result.data));
+  state = (await request('/api/state')).data.state;
+  assert.equal(state.purchaseReturns.length, 0);
+  assert.equal(
+    state.products.find((item) => item.id === product.id).qty,
+    originalQty + purchaseQty,
+  );
+  assert.equal(
+    state.products.find((item) => item.id === product.id).stock[warehouseId],
+    originalStock + purchaseQty,
+  );
+  assert.equal(
+    state.suppliers.find((item) => item.id === supplier.id).balance,
+    round2(originalBalance + purchaseCredit),
+  );
+  assert.equal(
+    state.cash.some((item) => item.id === returnCashId),
+    false,
+  );
+
+  state.purchases = state.purchases.filter((item) => item.id !== purchaseId);
+  const productAfterCleanup = state.products.find((item) => item.id === product.id);
+  productAfterCleanup.qty = originalQty;
+  productAfterCleanup.stock[warehouseId] = originalStock;
+  const supplierAfterCleanup = state.suppliers.find((item) => item.id === supplier.id);
+  supplierAfterCleanup.balance = originalBalance;
+  state.cash = state.cash.filter((item) => item.id !== purchaseCashId);
+  result = await request('/api/state', { method: 'PUT', body: JSON.stringify({ state }) });
+  assert.equal(result.response.status, 200, JSON.stringify(result.data));
+  state = (await request('/api/state')).data.state;
+  assert.equal(state.purchases.length, 0);
+  assert.equal(state.products.find((item) => item.id === product.id).qty, originalQty);
+  assert.equal(
+    state.products.find((item) => item.id === product.id).stock[warehouseId],
+    originalStock,
+  );
+  assert.equal(state.suppliers.find((item) => item.id === supplier.id).balance, originalBalance);
+  assert.equal(
+    state.cash.some((item) => item.id === purchaseCashId),
     false,
   );
 });

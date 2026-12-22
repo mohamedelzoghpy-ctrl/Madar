@@ -587,7 +587,10 @@ function openQuick() {
     `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="ghost" onclick="closeModal();openSale()">↗　فاتورة بيع</button><button type="button" class="ghost" onclick="closeModal();openPurchase()">↙　فاتورة شراء</button><button type="button" class="ghost" onclick="closeModal();openCashEntry()">⇄　حركة خزينة</button><button type="button" class="ghost" onclick="closeModal();openProduct()">◈　إضافة صنف</button></div>`,
     'إغلاق',
   );
-  document.querySelector('#modalForm button[type="submit"]').type = 'button';
+  document.getElementById('modalForm').onsubmit = (e) => {
+    e.preventDefault();
+    closeModal();
+  };
   document.querySelectorAll('#modalForm .ghost').forEach((b) => {
     if (b.textContent.includes('حركة خزينة') && !permissions.includes('cash.write'))
       b.disabled = true;
