@@ -17,7 +17,7 @@
     "lint": "eslint ."
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.12"
   },
   "build": {
     "appId": "com.madar.erp",
@@ -79,12 +79,15 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "electron": "^45.7.0",
-    "electron-builder": "^26.18.0",
+    "electron-builder": "^26.18.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3"
   },
   "overrides": {
-    "tar": "^8.1.9"
+    "tar": "^8.1.9",
+    "plist@<5.0.1": "6.0.1",
+    "minimatch@>=7.0.0 <11.0.8": "11.0.22",
+    "semver@>=7.0.0 <7.8.6": "7.8.6"
   }
 }
