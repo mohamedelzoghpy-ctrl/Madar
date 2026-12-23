@@ -455,11 +455,12 @@ function render() {
     .filter(([id]) => permissions.includes(id))
     .map(
       ([id, icon, label]) =>
-        `<button class="${page === id ? 'active' : ''}" onclick="setPage('${id}')"><span class="nav-icon">${icon}</span>${label}</button>`,
+        `<button class="${page === id ? 'active' : ''}" data-action="set-page" data-page="${id}"><span class="nav-icon">${icon}</span>${label}</button>`,
     )
     .join(
       '',
-    )}</nav><div class="sidebar-bottom"><div class="user-mini"><div class="avatar">م</div><div class="user-meta"><div class="user-name">${escapeHtml(auth.name)}</div><div class="user-role">${escapeHtml(auth.role)} • متصل الآن</div></div><span class="online"></span></div></div></aside><main class="main"><div class="mobile-head"><button class="menu-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button><div class="mobile-brand">مَدار <span style="color:#829087;font-size:10px;font-weight:400">• ${escapeHtml(db.settings.store)}</span></div><button class="icon-button" aria-label="الإشعارات" title="الإشعارات" onclick="toast('لا توجد إشعارات جديدة')"><svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button></div><header class="topbar"><div class="crumb">الرئيسية　/　<strong>${titleMap[page]}</strong></div><div class="top-actions">${page === 'dashboard' ? `<span class="date-chip"><span class="date-icon">◷</span><span class="date-copy"><span class="date-weekday">${new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(new Date())}</span><strong class="date-full">${new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</strong></span></span>` : ''}<button class="icon-button" aria-label="الإشعارات" title="الإشعارات" onclick="toast('لا توجد إشعارات جديدة')"><svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="notification-dot"></i></button><button class="ghost" onclick="logout()">خروج</button></div></header><div class="page-content">${{ dashboard: dashboardPage, products: productsPage, sales: salesPage, purchases: purchasesPage, contacts: contactsPage, cash: cashPage, reports: reportsPage, users: usersPage, settings: settingsPage }[page]()}</div></main>`;
+    )}</nav><div class="sidebar-bottom"><div class="user-mini"><div class="avatar">م</div><div class="user-meta"><div class="user-name">${escapeHtml(auth.name)}</div><div class="user-role">${escapeHtml(auth.role)} • متصل الآن</div></div><span class="online"></span></div></div></aside><main class="main"><div class="mobile-head"><button class="menu-toggle" data-action="toggle-sidebar">☰</button><div class="mobile-brand">مَدار <span class="topbar-store-note">• ${escapeHtml(db.settings.store)}</span></div><button class="icon-button" aria-label="الإشعارات" title="الإشعارات" data-action="notify"><svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button></div><header class="topbar"><div class="crumb">الرئيسية　/　<strong>${titleMap[page]}</strong></div><div class="top-actions">${page === 'dashboard' ? `<span class="date-chip"><span class="date-icon">◷</span><span class="date-copy"><span class="date-weekday">${new Intl.DateTimeFormat('ar-EG', { weekday: 'long' }).format(new Date())}</span><strong class="date-full">${new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</strong></span></span>` : ''}<button class="icon-button" aria-label="الإشعارات" title="الإشعارات" data-action="notify"><svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="notification-dot"></i></button><button class="ghost" data-action="logout">خروج</button></div></header><div class="page-content">${{ dashboard: dashboardPage, products: productsPage, sales: salesPage, purchases: purchasesPage, contacts: contactsPage, cash: cashPage, reports: reportsPage, users: usersPage, settings: settingsPage }[page]()}</div></main>`;
+  applyProgressWidths(app);
 }
 
 function header(kicker, title, desc, button = '') {
@@ -471,7 +472,7 @@ const toLatinDigits = (v) => String(v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥�
 const MadarCsv = window.MadarCsv;
 
 function renderLogin() {
-  app.innerHTML = `<div class="auth-page"><section class="auth-showcase"><div class="auth-brandline"><span class="brand-mark">م</span><div><div class="auth-brand">مَدار</div><div class="auth-brand-sub">إدارة الإطارات وقطع الغيار</div></div></div><div class="auth-copy"><span class="auth-kicker">إدارة ذكية لمتجرك</span><h2>كل تفاصيل تجارتك<br>في مكان واحد.</h2><p>تابع مخزون الإطارات وقطع الغيار، المبيعات، العملاء والموردين بسهولة.</p></div><div class="auth-art" aria-hidden="true"><div class="art-glow"></div><div class="art-wheel"><div class="wheel-rim"><span></span><i></i><i></i><i></i><i></i><i></i></div></div><div class="art-tire-tag">195/65 R15 <b>إطار</b></div><div class="art-box"><span>مدار</span><b>قطع غيار</b><i>✦</i></div><div class="art-leaf leaf-one">✦</div><div class="art-leaf leaf-two">✧</div></div><div class="auth-showcase-foot"><span>إدارة أسهل</span><i></i><span>قرارات أوضح</span><i></i><span>نمو مستمر</span></div></section><section class="auth-form-side"><div class="auth-card"><div class="auth-mobile-brand"><span class="brand-mark">م</span><div><div class="auth-brand">مَدار</div><div class="auth-brand-sub">إدارة الإطارات وقطع الغيار</div></div></div><div class="auth-form-heading"><span class="auth-kicker">مرحباً بعودتك</span><h1>تسجيل الدخول</h1><p>أدخل بيانات حسابك للمتابعة إلى نظام إدارة المتجر.</p></div><form id="loginForm"><div class="field"><label>اسم المستخدم</label><input name="username" autocomplete="username" required autofocus placeholder="أدخل اسم المستخدم"></div><div class="field" style="margin-top:16px"><label>كلمة المرور</label><input name="password" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"></div><button class="primary" style="width:100%;margin-top:20px;height:46px">دخول آمن　←</button><div id="loginError" class="auth-error"></div></form><div class="auth-foot">مدار • إدارة الإطارات وقطع الغيار</div></div></section></div>`;
+  app.innerHTML = `<div class="auth-page"><section class="auth-showcase"><div class="auth-brandline"><span class="brand-mark">م</span><div><div class="auth-brand">مَدار</div><div class="auth-brand-sub">إدارة الإطارات وقطع الغيار</div></div></div><div class="auth-copy"><span class="auth-kicker">إدارة ذكية لمتجرك</span><h2>كل تفاصيل تجارتك<br>في مكان واحد.</h2><p>تابع مخزون الإطارات وقطع الغيار، المبيعات، العملاء والموردين بسهولة.</p></div><div class="auth-art" aria-hidden="true"><div class="art-glow"></div><div class="art-wheel"><div class="wheel-rim"><span></span><i></i><i></i><i></i><i></i><i></i></div></div><div class="art-tire-tag">195/65 R15 <b>إطار</b></div><div class="art-box"><span>مدار</span><b>قطع غيار</b><i>✦</i></div><div class="art-leaf leaf-one">✦</div><div class="art-leaf leaf-two">✧</div></div><div class="auth-showcase-foot"><span>إدارة أسهل</span><i></i><span>قرارات أوضح</span><i></i><span>نمو مستمر</span></div></section><section class="auth-form-side"><div class="auth-card"><div class="auth-mobile-brand"><span class="brand-mark">م</span><div><div class="auth-brand">مَدار</div><div class="auth-brand-sub">إدارة الإطارات وقطع الغيار</div></div></div><div class="auth-form-heading"><span class="auth-kicker">مرحباً بعودتك</span><h1>تسجيل الدخول</h1><p>أدخل بيانات حسابك للمتابعة إلى نظام إدارة المتجر.</p></div><form id="loginForm"><div class="field"><label>اسم المستخدم</label><input name="username" autocomplete="username" required autofocus placeholder="أدخل اسم المستخدم"></div><div class="field mt-16"><label>كلمة المرور</label><input name="password" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"></div><button class="primary login-submit">دخول آمن　←</button><div id="loginError" class="auth-error"></div></form><div class="auth-foot">مدار • إدارة الإطارات وقطع الغيار</div></div></section></div>`;
   document.getElementById('loginForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target)),
@@ -561,7 +562,7 @@ function refreshTable() {
 function modal(title, sub, body, submitText = 'حفظ') {
   app.insertAdjacentHTML(
     'beforeend',
-    `<div class="modal-backdrop" id="modal" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-header"><div><div class="modal-title">${title}</div><div class="modal-sub">${sub}</div></div><button class="close" onclick="closeModal()">×</button></div><form id="modalForm"><div class="modal-body">${body}</div><div class="form-footer"><button type="submit" class="primary">${submitText}</button><button type="button" class="ghost" onclick="closeModal()">إلغاء</button></div></form></div></div>`,
+    `<div class="modal-backdrop" id="modal" data-action="backdrop-close"><div class="modal"><div class="modal-header"><div><div class="modal-title">${title}</div><div class="modal-sub">${sub}</div></div><button class="close" data-action="close-modal">×</button></div><form id="modalForm"><div class="modal-body">${body}</div><div class="form-footer"><button type="submit" class="primary">${submitText}</button><button type="button" class="ghost" data-action="close-modal">إلغاء</button></div></form></div></div>`,
   );
 }
 
@@ -584,7 +585,7 @@ function openQuick() {
   modal(
     'عملية جديدة',
     'اختر العملية التي تريد تسجيلها.',
-    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="ghost" onclick="closeModal();openSale()">↗　فاتورة بيع</button><button type="button" class="ghost" onclick="closeModal();openPurchase()">↙　فاتورة شراء</button><button type="button" class="ghost" onclick="closeModal();openCashEntry()">⇄　حركة خزينة</button><button type="button" class="ghost" onclick="closeModal();openProduct()">◈　إضافة صنف</button></div>`,
+    `<div class="choice-grid"><button type="button" class="ghost" data-action="quick-sale">↗　فاتورة بيع</button><button type="button" class="ghost" data-action="quick-purchase">↙　فاتورة شراء</button><button type="button" class="ghost" data-action="quick-cash">⇄　حركة خزينة</button><button type="button" class="ghost" data-action="quick-product">◈　إضافة صنف</button></div>`,
     'إغلاق',
   );
   document.getElementById('modalForm').onsubmit = (e) => {
@@ -611,3 +612,173 @@ function toast(text, type = '') {
   document.body.append(el);
   setTimeout(() => el.remove(), 2800);
 }
+
+const datasetId = (value) =>
+  /^\d+$/.test(String(value ?? '')) ? Number(value) : String(value ?? '');
+
+function applyProgressWidths(root = document) {
+  root.querySelectorAll('[data-progress]').forEach((el) => {
+    const value = Number(el.dataset.progress);
+    if (!Number.isFinite(value)) return;
+    el.style.width = `${Math.max(0, Math.min(100, value))}%`;
+  });
+}
+
+const delegatedClickActions = {
+  'set-page': (el) => setPage(el.dataset.page),
+  'toggle-sidebar': () => document.querySelector('.sidebar')?.classList.toggle('open'),
+  notify: () => toast('لا توجد إشعارات جديدة'),
+  logout: () => logout(),
+  'backdrop-close': (el, event) => {
+    if (event.target === el) closeModal();
+  },
+  'close-modal': () => closeModal(),
+  'quick-sale': () => {
+    closeModal();
+    openSale();
+  },
+  'quick-purchase': () => {
+    closeModal();
+    openPurchase();
+  },
+  'quick-cash': () => {
+    closeModal();
+    openCashEntry();
+  },
+  'quick-product': () => {
+    closeModal();
+    openProduct();
+  },
+  'open-sale': () => openSale(),
+  'open-return': () => openReturn(),
+  'edit-sale': (el) => editSale(datasetId(el.dataset.id)),
+  'delete-sale': (el) => deleteSale(datasetId(el.dataset.id)),
+  'print-sales-statement': () => printSalesStatement(),
+  'print-returns-statement': () => printReturnsStatement(),
+  'print-return': (el) => printReturn(el.dataset.id),
+  'delete-return': (el) => deleteReturn(el.dataset.id),
+  'open-purchase': () => openPurchase(),
+  'open-purchase-return': () => openPurchaseReturn(),
+  'edit-purchase': (el) => editPurchase(datasetId(el.dataset.id)),
+  'delete-purchase': (el) => deletePurchase(datasetId(el.dataset.id)),
+  'print-purchases-statement': () => printPurchasesStatement(),
+  'print-purchase-returns-statement': () => printPurchaseReturnsStatement(),
+  'print-purchase-return': (el) => printPurchaseReturn(el.dataset.id),
+  'delete-purchase-return': (el) => deletePurchaseReturn(el.dataset.id),
+  'open-cash-types': () => openCashTypes(),
+  'open-cash-entry': (el) => openCashEntry(el.dataset.kind),
+  'choose-cash-entry': (el) => {
+    closeModal();
+    openCashEntry(el.dataset.kind);
+  },
+  'open-collect': () => openCollect(),
+  'open-supplier-payment': () => openSupplierPayment(),
+  'print-cash-ledger': () => printCashLedger(),
+  'print-cash-statement': () => printCashStatement(),
+  'open-cash-edit': (el) => openCashEdit(datasetId(el.dataset.id)),
+  'delete-cash': (el) => deleteCash(datasetId(el.dataset.id)),
+  'add-cash-type': (el) => addCashType(el.dataset.kind),
+  'remove-cash-type': (el) => removeCashType(el.dataset.kind, Number(el.dataset.index)),
+  'download-contacts-template': () => downloadContactsTemplate(),
+  'open-contact': () => openContact(),
+  'print-contacts-statement': () => printContactsStatement(),
+  'edit-contact': (el) => editContact(datasetId(el.dataset.id), el.dataset.type),
+  'delete-contact': (el) => deleteContact(datasetId(el.dataset.id), el.dataset.type),
+  'edit-product': (el) => editProduct(datasetId(el.dataset.id)),
+  'delete-product': (el) => deleteProduct(datasetId(el.dataset.id)),
+  'open-warehouse': (el) => openWarehouse(el.dataset.id || null),
+  'download-products-template': () => downloadProductsTemplate(),
+  'open-product': () => openProduct(),
+  'print-products': () => printProducts(),
+  'export-products': () => exportProducts(),
+  'export-products-excel': () => {
+    closeModal();
+    exportProductsExcel();
+  },
+  'preview-products': () => {
+    closeModal();
+    printProducts();
+  },
+  'print-window': () => window.print(),
+  'close-print-preview': () => closePrintPreview(),
+  'open-user': (el) => openUser(el.dataset.id || null),
+  'toggle-user': (el) => toggleUser(datasetId(el.dataset.id), el.dataset.active === 'true'),
+  'delete-user': (el) => deleteUser(datasetId(el.dataset.id)),
+  'export-data': () => exportData(),
+  'reset-data': () => resetData(),
+  'toggle-permission-columns': (el) =>
+    togglePermissionColumns(el.dataset.target, el.dataset.checked === 'true'),
+  'export-low': () => exportLow(),
+};
+
+const delegatedChangeActions = {
+  'set-date-range': (el) => setSaleDateRange(el.dataset.target, el.value),
+  'set-sale-warehouse': () => updateSaleProducts(),
+  'set-sale-product': () => updateSaleCalc(),
+  'toggle-installment': () => toggleInstallment(),
+  'set-return-sale': () => updateReturnCalc(),
+  'purchase-product-change': () => {
+    syncPurchaseCode();
+    updatePurchaseCalc();
+  },
+  'set-purchase-return-purchase': () => updatePurchaseReturnCalc(),
+  'set-filter': (el) => {
+    filter = el.value;
+    refreshTable();
+  },
+  'set-product-filter': (el) => {
+    filter = el.value;
+    render();
+  },
+  'set-cash-customer': () => updateCollectInfo(),
+  'set-cash-category': (el) => onCashCategoryChange(el),
+  'import-contacts': (el, event) => importContacts(event),
+  'set-warehouse': (el) => setWarehouse(el.value),
+  'import-products': (el, event) => importProducts(event),
+  'import-data': (el, event) => importData(event),
+  'set-permission-role': (el) => applyPermissionRole(el.value, 'permissionsEditor'),
+};
+
+const delegatedInputActions = {
+  'set-query': (el) => {
+    query = el.value;
+    refreshTable();
+  },
+  'update-sale-calc': () => updateSaleCalc(),
+  'update-return-calc': () => updateReturnCalc(),
+  'match-purchase-code': () => matchPurchaseCode(),
+  'update-purchase-calc': () => updatePurchaseCalc(),
+  'update-purchase-return-calc': () => updatePurchaseReturnCalc(),
+  'update-collect-info': () => updateCollectInfo(),
+};
+
+const delegatedSubmitActions = {
+  'save-settings': (el, event) => saveSettings(event),
+};
+
+document.addEventListener('click', (event) => {
+  const el = event.target?.closest?.('[data-action]');
+  if (!el) return;
+  delegatedClickActions[el.dataset.action]?.(el, event);
+});
+
+document.addEventListener('change', (event) => {
+  const el = event.target;
+  const action = el?.dataset?.change;
+  if (!action) return;
+  delegatedChangeActions[action]?.(el, event);
+});
+
+document.addEventListener('input', (event) => {
+  const el = event.target;
+  const action = el?.dataset?.input;
+  if (!action) return;
+  delegatedInputActions[action]?.(el, event);
+});
+
+document.addEventListener('submit', (event) => {
+  const el = event.target;
+  const action = el?.dataset?.submit;
+  if (!action) return;
+  delegatedSubmitActions[action]?.(el, event);
+});

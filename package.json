@@ -29,6 +29,7 @@
       "main.js",
       "server.js",
       "index.html",
+      "styles.css",
       "app.js",
       "csv.js",
       "package.json",

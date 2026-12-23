@@ -12,6 +12,7 @@ const madarAppGlobals = [
   'api',
   'app',
   'applyPermissionRole',
+  'applyProgressWidths',
   'auth',
   'boot',
   'can',

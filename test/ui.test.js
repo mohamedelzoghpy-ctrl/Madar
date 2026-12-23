@@ -250,7 +250,7 @@ test('desktop UI logs in, searches, validates and saves products and sales, then
   assert.match((await pageState()).text, /أهلاً بك/);
   assert.ok(await evaluate(`document.querySelectorAll('.nav button').length >= 8`));
 
-  await click('.nav button[onclick="setPage(\'products\')"]');
+  await click('.nav button[data-action="set-page"][data-page="products"]');
   await waitFor(
     async () => (await pageState()).text.includes('إدارة الأصناف'),
     'Products page did not open',
@@ -264,7 +264,7 @@ test('desktop UI logs in, searches, validates and saves products and sales, then
   assert.doesNotMatch((await pageState()).text, /إطار بريدجستون/);
   await fill('.search', '');
 
-  await click('button[onclick="openProduct()"]');
+  await click('button[data-action="open-product"]');
   await waitFor(async () => (await pageState()).modal, 'Add-product dialog did not open');
   await fill('#modalForm [name="name"]', 'صنف اختبار واجهة');
   await fill('#modalForm [name="code"]', 'UI-TEST-01');
@@ -298,12 +298,12 @@ test('desktop UI logs in, searches, validates and saves products and sales, then
     return payload?.state?.products?.some((product) => product.code === 'UI-TEST-01');
   }, 'Product was not persisted to the isolated test database');
 
-  await click('.nav button[onclick="setPage(\'sales\')"]');
+  await click('.nav button[data-action="set-page"][data-page="sales"]');
   await waitFor(
     async () => (await pageState()).text.includes('نقطة البيع'),
     'Sales page did not open',
   );
-  await click('button[onclick="openSale()"]');
+  await click('button[data-action="open-sale"]');
   await waitFor(async () => (await pageState()).modal, 'Sale dialog did not open');
   await evaluate(
     `(()=>{document.querySelector('#modalForm [name="product"]').value='1';document.querySelector('#modalForm [name="product"]').dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#modalForm [name="qty"]').value='1';document.querySelector('#modalForm [name="qty"]').dispatchEvent(new Event('input',{bubbles:true}));return true})()`,
@@ -330,7 +330,7 @@ test('desktop UI logs in, searches, validates and saves products and sales, then
     );
   }, 'Sale was not reflected in persisted invoice, stock, and cash state');
 
-  await click('.nav button[onclick="setPage(\'settings\')"]');
+  await click('.nav button[data-action="set-page"][data-page="settings"]');
   await waitFor(
     async () => (await pageState()).text.includes('تخصيص النظام'),
     'Settings page did not open',
@@ -341,7 +341,7 @@ test('desktop UI logs in, searches, validates and saves products and sales, then
     async () => (await pageState()).text.includes('تم حفظ إعدادات المتجر'),
     'Settings save feedback did not appear',
   );
-  await click('button[onclick="exportData()"]');
+  await click('button[data-action="export-data"]');
   await waitFor(
     async () => (await pageState()).text.includes('تم تنزيل النسخة الاحتياطية'),
     'Backup export did not finish successfully',
@@ -453,7 +453,7 @@ test('desktop UI records quick cash movements and handles sales and purchase ret
       )
     );
   }, 'Quick cash and expense movements were not persisted');
-  await click('.nav button[onclick="setPage(\'cash\')"]');
+  await click('.nav button[data-action="set-page"][data-page="cash"]');
   await waitFor(
     async () =>
       (await pageState()).text.includes('حركة الخزينة') &&
@@ -462,12 +462,12 @@ test('desktop UI records quick cash movements and handles sales and purchase ret
     'Cash page does not show the new movements',
   );
 
-  await click('.nav button[onclick="setPage(\'sales\')"]');
+  await click('.nav button[data-action="set-page"][data-page="sales"]');
   await waitFor(
     async () => (await pageState()).text.includes('نقطة البيع'),
     'Sales page did not open for returns',
   );
-  await click('button[onclick="openReturn()"]');
+  await click('button[data-action="open-return"]');
   await waitFor(
     async () =>
       (await pageState()).modal && (await pageState()).text.includes('تسجيل مرتجع مبيعات'),
@@ -520,12 +520,12 @@ test('desktop UI records quick cash movements and handles sales and purchase ret
     );
   }, 'Deleting the sales return did not restore persisted state');
 
-  await click('.nav button[onclick="setPage(\'purchases\')"]');
+  await click('.nav button[data-action="set-page"][data-page="purchases"]');
   await waitFor(
     async () => (await pageState()).text.includes('المشتريات والموردون'),
     'Purchases page did not open',
   );
-  await click('button[onclick="openPurchase()"]');
+  await click('button[data-action="open-purchase"]');
   await waitFor(
     async () => (await pageState()).modal && (await pageState()).text.includes('فاتورة شراء جديدة'),
     'Purchase dialog did not open',
@@ -554,7 +554,7 @@ test('desktop UI records quick cash movements and handles sales and purchase ret
   }, 'Purchase was not reflected in persisted stock and cash');
   await evaluate('closePrintPreview()');
 
-  await click('button[onclick="openPurchaseReturn()"]');
+  await click('button[data-action="open-purchase-return"]');
   await waitFor(
     async () =>
       (await pageState()).modal && (await pageState()).text.includes('تسجيل مرتجع مشتريات'),
@@ -633,7 +633,7 @@ test('restricted user cannot see administrative navigation or edit controls', as
   });
   assert.equal(response.status, 201);
   const oldSession = await sessionCookie();
-  await click('button[onclick="logout()"]');
+  await click('button[data-action="logout"]');
   await waitFor(
     async () => {
       const response = await fetch(`${appUrl}/api/me`, { headers: { cookie: oldSession } });
@@ -659,13 +659,13 @@ test('restricted user cannot see administrative navigation or edit controls', as
     headers: { cookie: await sessionCookie() },
   });
   assert.equal(adminRoute.status, 403, 'Restricted user must also be blocked by the API');
-  await click('.nav button[onclick="setPage(\'products\')"]');
+  await click('.nav button[data-action="set-page"][data-page="products"]');
   await waitFor(
     async () => (await pageState()).text.includes('إدارة الأصناف'),
     'Restricted user cannot view products',
   );
   assert.equal(
-    await evaluate(`document.querySelector('button[onclick="openProduct()"]')===null`),
+    await evaluate(`document.querySelector('button[data-action="open-product"]')===null`),
     true,
   );
   assert.equal(
@@ -674,14 +674,14 @@ test('restricted user cannot see administrative navigation or edit controls', as
     ),
     true,
   );
-  await click('.nav button[onclick="setPage(\'sales\')"]');
+  await click('.nav button[data-action="set-page"][data-page="sales"]');
   await waitFor(
     async () => (await pageState()).text.includes('نقطة البيع'),
     'Restricted user cannot view sales',
   );
   assert.equal(
     await evaluate(
-      `document.querySelector('button[onclick="openSale()"], button[onclick="openReturn()"]')===null`,
+      `document.querySelector('button[data-action="open-sale"], button[data-action="open-return"]')===null`,
     ),
     true,
     'Restricted user must not see sale or return creation controls',

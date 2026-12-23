@@ -13,9 +13,10 @@ function showPrintPreview(title, sub, html, autoPrint = false) {
   const el = document.createElement('div');
   el.id = 'printPreview';
   el.innerHTML =
-    `<div class="preview-bar"><div><strong>${title}</strong><span>${sub}</span></div><div class="preview-actions"><button type="button" onclick="window.print()">⎙　طباعة / حفظ PDF</button><button type="button" class="alt" onclick="closePrintPreview()">إغلاق</button></div></div>` +
+    `<div class="preview-bar"><div><strong>${title}</strong><span>${sub}</span></div><div class="preview-actions"><button type="button" data-action="print-window">⎙　طباعة / حفظ PDF</button><button type="button" class="alt" data-action="close-print-preview">إغلاق</button></div></div>` +
     html;
   document.body.append(el);
+  applyProgressWidths(el);
   document.body.style.overflow = 'hidden';
   if (autoPrint)
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => window.print(), 250)));

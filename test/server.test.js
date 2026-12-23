@@ -106,6 +106,7 @@ test('only approved static assets are public; protected operations require a ses
   for (const route of [
     '/',
     '/index.html',
+    '/styles.css',
     '/app.js',
     '/csv.js',
     '/js/core.js',
@@ -123,7 +124,11 @@ test('only approved static assets are public; protected operations require a ses
     assert.equal(response.status, 200, route);
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(response.headers.get('x-frame-options'), 'DENY');
-    assert.match(response.headers.get('content-security-policy') || '', /default-src 'self'/);
+    const csp = response.headers.get('content-security-policy') || '';
+    assert.match(csp, /default-src 'self'/);
+    assert.doesNotMatch(csp, /unsafe-inline/);
+    if (route === '/styles.css')
+      assert.match(response.headers.get('content-type') || '', /^text\/css/);
   }
   const html = await (await fetch(`${baseUrl}/index.html`)).text();
   assert.doesNotMatch(

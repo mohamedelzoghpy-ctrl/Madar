@@ -24,6 +24,7 @@ const ALLOWED_HOSTS = new Set(
 const PUBLIC_FILES = Object.freeze({
   '/': 'index.html',
   '/index.html': 'index.html',
+  '/styles.css': 'styles.css',
   '/app.js': 'app.js',
   '/csv.js': 'csv.js',
   '/js/core.js': 'js/core.js',
@@ -1622,7 +1623,11 @@ const server = http.createServer(async (req, res) => {
     if (!fs.existsSync(full) || !fs.statSync(full).isFile())
       return json(res, 404, { error: 'الملف غير موجود' });
     const ext = path.extname(full);
-    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+    const types = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+    };
     res.writeHead(200, {
       'Content-Type': types[ext] || 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
@@ -1631,7 +1636,7 @@ const server = http.createServer(async (req, res) => {
       'Cross-Origin-Resource-Policy': 'same-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
       'Content-Security-Policy':
-        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
       'Cache-Control': 'no-cache',
     });
     if (req.method === 'HEAD') return res.end();
